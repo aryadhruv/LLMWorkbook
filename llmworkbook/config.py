@@ -30,7 +30,7 @@ class LLMConfig:  # pylint: disable=too-few-public-methods
             options (Dict, optional): Additional parameters for the model configuration, including:
                 - model (str): Name or version of the LLM model. Default is "gpt-4o-mini".
                 - temperature (float): Sampling temperature to control randomness. Default is 0.7.
-                - max_tokens (int): Maximum tokens for the output. Default is 1024.
+                - max_completion_tokens (int): Maximum tokens for the output. Default is 1024.
         """
         # Default options
         default_options = {

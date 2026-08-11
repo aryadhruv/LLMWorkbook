@@ -31,7 +31,7 @@ def main():
         options={
             "model": "gpt-4o-mini",
             "temperature": 1,
-            "max_tokens": 1024,
+            "max_completion_tokens": 1024,
         },
     )
 
