@@ -31,7 +31,7 @@ llmworkbook = "llmworkbook.cli.cli:main"
 
 [tool.poetry.dependencies]
 python = "^3.11"
-pandas = "^2.2.3"
+pandas = ">=2.2.3,<4.0.0"
 aiohttp = "^3.14.1"
 openai = "^1.59.3"
 python-dotenv = "^1.2.2"
