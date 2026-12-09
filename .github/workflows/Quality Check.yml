@@ -1,35 +1,39 @@
 name: Quality Check
 
 on:
-  pull_request:  # Runs on every PR
-    branches: [main, master]  # Adjust based on your workflow
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   quality-check:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Install Poetry
         uses: snok/install-poetry@v1
         with:
-          version: latest
+          version: 2.1.4
       - name: Install Project Dependencies
-        run: poetry install --only dev
+        # Full install so pylint can resolve imports; never mutate the lockfile in CI.
+        run: poetry install --with dev
       - name: Run Quality Check Script
         run: |
-          poetry add pandas numpy
           chmod +x scripts/code_quality_check.sh
           poetry run ./scripts/code_quality_check.sh llmworkbook
-        shell: bash
-        continue-on-error: false
-      - name: Quality Check Results
-        if: failure()
-        run: |
-          echo "❌ Quality checks failed! Fix the reported issues before merging."
-          exit 1
+      - name: Dependency audit
+        # Report-only for now; becomes blocking once the dependency refresh lands.
+        continue-on-error: true
+        run: poetry run pip-audit

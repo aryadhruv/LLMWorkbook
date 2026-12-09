@@ -1,7 +1,9 @@
 # pylint: skip-file
-import pytest
 from unittest.mock import AsyncMock
-from llmworkbook import LLMRunner, LLMConfig
+
+import pytest
+
+from llmworkbook import LLMConfig, LLMRunner
 
 
 @pytest.fixture

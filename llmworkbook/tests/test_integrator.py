@@ -1,8 +1,9 @@
 # pylint: skip-file
-import pytest
-import pandas as pd
 import asyncio
 from unittest.mock import Mock
+
+import pandas as pd
+import pytest
 
 from llmworkbook import LLMDataFrameIntegrator
 

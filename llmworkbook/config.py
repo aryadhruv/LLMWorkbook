@@ -2,7 +2,8 @@
 Configuration module for LLMs.
 """
 
-from typing import Optional, Dict
+from typing import Dict, Optional
+
 from rich import print
 
 

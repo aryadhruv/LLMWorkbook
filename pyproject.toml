@@ -58,3 +58,20 @@ pytest-asyncio = "^0.25.2"
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.ruff.lint]
+extend-select = ["I"]  # import sorting
+
+[tool.pylint.format]
+max-line-length = 120
+
+[tool.pylint.messages_control]
+disable = [
+    "fixme",                         # TODOs are tracked as issues
+    "redefined-builtin",             # intentional `from rich import print`
+    "too-many-arguments",            # public API signatures; changing them is breaking
+    "too-many-positional-arguments",
+]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"

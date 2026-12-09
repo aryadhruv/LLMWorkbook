@@ -2,13 +2,13 @@
 Additional utility functions for the llmworkbook package.
 """
 
-import re
-from typing import List, Union, Optional
-
 import json
+import re
+import warnings
+from typing import List, Optional, Union
+
 import numpy as np
 import pandas as pd
-import warnings
 
 
 def sanitize_prompt(
@@ -48,21 +48,20 @@ def sanitize_prompt(
     if isinstance(prompt, str):
         return _sanitize_single(prompt)
 
-    elif isinstance(prompt, list):
+    if isinstance(prompt, list):
         return [_sanitize_single(item) for item in prompt]
 
-    elif isinstance(prompt, pd.Series):
+    if isinstance(prompt, pd.Series):
         return prompt.apply(_sanitize_single)
 
-    elif isinstance(prompt, np.ndarray):
+    if isinstance(prompt, np.ndarray):
         vectorized_sanitize = np.vectorize(_sanitize_single)
         return vectorized_sanitize(prompt)
 
-    else:
-        raise TypeError(f"Unsupported input type: {type(prompt)}")
+    raise TypeError(f"Unsupported input type: {type(prompt)}")
 
 
-def unpack_json_responses(
+def unpack_json_responses(  # pylint: disable=too-many-locals
     df: pd.DataFrame,
     response_column: str = "llm_response",
     error_handling: str = "warn",
@@ -104,7 +103,7 @@ def unpack_json_responses(
         except json.JSONDecodeError as e:
             if error_handling == "error":
                 raise e
-            elif error_handling == "warn":
+            if error_handling == "warn":
                 warnings.warn(f"Error parsing JSON: {e}. Value: {x[:100]}...")
             return None
 
@@ -128,7 +127,7 @@ def unpack_json_responses(
 
         for col in columns_to_extract:
             json_df[col] = result_df.loc[valid_json_mask, response_column].apply(
-                lambda x: x.get(col) if isinstance(x, dict) else None
+                lambda x, key=col: x.get(key) if isinstance(x, dict) else None
             )
     else:
         try:
@@ -136,7 +135,7 @@ def unpack_json_responses(
                 result_df.loc[valid_json_mask, response_column].tolist(),
                 **normalize_kwargs,
             )
-        except Exception as e:
+        except Exception as e:  # pylint: disable=broad-exception-caught
             if error_handling == "error":
                 raise e
             warnings.warn(f"Error normalizing JSON: {e}")

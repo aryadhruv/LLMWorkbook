@@ -46,7 +46,7 @@ fi
 # Run Black in check mode
 print_separator
 echo -e "${CYAN}Running Black for code formatting (check only)...${RESET}"
-poetry run black "$TARGET_DIR"
+poetry run black --check --diff "$TARGET_DIR"
 if [ $? -ne 0 ]; then
   BLACK_STATUS=1
   echo -e "${RED}Black found formatting issues.${RESET}"
@@ -57,12 +57,12 @@ fi
 # Run Pylint
 print_separator
 echo -e "${CYAN}Running Pylint on Python files in '$TARGET_DIR'...${RESET}"
-poetry run pylint "$TARGET_DIR"/**/*.py
+poetry run pylint "$TARGET_DIR"
 if [ $? -ne 0 ]; then
   PYLINT_STATUS=1
-  echo -e "${RED}Pylint encountered errors. Check pylint_report.txt.${RESET}"
+  echo -e "${RED}Pylint reported issues.${RESET}"
 else
-  echo -e "${GREEN}Pylint completed successfully. Report saved to pylint_report.txt.${RESET}"
+  echo -e "${GREEN}Pylint passed with no issues.${RESET}"
 fi
 
 # Summary Report
@@ -81,7 +81,7 @@ else
 fi
 
 if [ $PYLINT_STATUS -ne 0 ]; then
-  echo -e "${RED}- Pylint: Errors found (see pylint_report.txt)${RESET}"
+  echo -e "${RED}- Pylint: Issues found${RESET}"
 else
   echo -e "${GREEN}- Pylint: No errors${RESET}"
 fi

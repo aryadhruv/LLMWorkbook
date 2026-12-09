@@ -1,7 +1,8 @@
 # pylint: skip-file
-from ..utilities import sanitize_prompt
-import pandas as pd
 import numpy as np
+import pandas as pd
+
+from ..utilities import sanitize_prompt
 
 
 def test_sanitize_prompt():
