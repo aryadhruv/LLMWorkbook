@@ -34,6 +34,4 @@ jobs:
           chmod +x scripts/code_quality_check.sh
           poetry run ./scripts/code_quality_check.sh llmworkbook
       - name: Dependency audit
-        # Report-only for now; becomes blocking once the dependency refresh lands.
-        continue-on-error: true
         run: poetry run pip-audit

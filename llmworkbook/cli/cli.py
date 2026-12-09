@@ -19,11 +19,10 @@ Commands:
 
 import argparse
 import json
-from pathlib import Path
+from importlib import metadata
 
 import numpy as np
 import pandas as pd
-import toml
 
 from llmworkbook import (
     LLMConfig,
@@ -135,27 +134,15 @@ def test_llm(api_key: str, model: str = "gpt-3.5-turbo") -> None:
 
 def show_version() -> str:
     """
-    Retrieves the version of the LLMWORKBOOK package from pyproject.toml.
+    Retrieves the installed version of the LLMWORKBOOK package.
 
     Returns:
         str: The version number if found; otherwise, "unknown".
     """
-    version = "unknown"
-    # Adopt path to your pyproject.toml (assumes it's in the parent directory of this script)
-    pyproject_toml_file = Path(__file__).parent / "pyproject.toml"
-    if pyproject_toml_file.exists() and pyproject_toml_file.is_file():
-        data = toml.load(pyproject_toml_file)
-        # check project.version first
-        if "project" in data and "version" in data["project"]:
-            version = data["project"]["version"]
-        # if not, check tool.poetry.version
-        elif (
-            "tool" in data
-            and "poetry" in data["tool"]
-            and "version" in data["tool"]["poetry"]
-        ):
-            version = data["tool"]["poetry"]["version"]
-    return version
+    try:
+        return metadata.version("llmworkbook")
+    except metadata.PackageNotFoundError:
+        return "unknown"
 
 
 def main() -> None:
@@ -234,7 +221,7 @@ def main() -> None:
     elif args.command in ["test", "t"]:
         test_llm(args.api_key, args.model)
     elif args.command in ["version", "v"]:
-        print("LLMWORKBOOK version: %s", show_version())
+        print(f"LLMWORKBOOK version: {show_version()}")
     else:
         parser.print_help()
 

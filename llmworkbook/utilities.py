@@ -12,7 +12,7 @@ import pandas as pd
 
 
 def sanitize_prompt(
-    prompt: Union[str, List[str], pd.Series, np.ndarray]
+    prompt: Union[str, List[str], pd.Series, np.ndarray],
 ) -> Union[str, List[str], pd.Series, np.ndarray]:
     """
     A versatile prompt sanitization function that works with various input types.

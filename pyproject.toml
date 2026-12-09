@@ -32,35 +32,35 @@ llmworkbook = "llmworkbook.cli.cli:main"
 [tool.poetry.dependencies]
 python = "^3.11"
 pandas = "^2.2.3"
-asyncio = "^3.4.3"
-aiohttp = "^3.12.15"
+aiohttp = "^3.14.1"
 openai = "^1.59.3"
-python-dotenv = "^1.0.1"
+python-dotenv = "^1.2.2"
 nest-asyncio = "^1.6.0"
 openpyxl = "^3.1.5"
 rich = "^13.9.4"
 anthropic = "^0.50.0"
-urllib3 = "^2.5.0"
-requests = "^2.32.4"
+urllib3 = "^2.8.0"  # security floor for transitive dep
+requests = "^2.33.0"  # security floor for transitive dep
 
 [tool.poetry.group.dev.dependencies]
-pylint = "^3.3.3"
-ruff = "^0.8.6"
-black = "^24.10.0"
-pip-audit = "^2.7.3"
+pylint = "^4.0.9"
+ruff = "^0.17.6"
+black = "^26.12.0"
+pip-audit = "^2.10.1"
 
 [tool.poetry.group.test.dependencies]
-pytest = "^8.3.4"
-pytest-mock = "^3.14.0"
-coverage = "^7.6.10"
-pytest-asyncio = "^0.25.2"
+pytest = "^9.0.3"
+pytest-mock = "^3.17.0"
+coverage = "^7.18.0"
+pytest-asyncio = "^1.5.0"
 
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
 
 [tool.ruff.lint]
-extend-select = ["I"]  # import sorting
+# Pin the rule set so ruff upgrades don't silently widen it.
+select = ["E4", "E7", "E9", "F", "I"]
 
 [tool.pylint.format]
 max-line-length = 120
