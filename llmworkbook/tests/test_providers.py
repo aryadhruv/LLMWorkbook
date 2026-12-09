@@ -1,8 +1,14 @@
 # pylint: skip-file
-import pytest
 from unittest.mock import AsyncMock, patch
 
-from ..providers import call_llm_openai, call_llm_ollama, call_llm_gpt4all, call_llm_anthropic
+import pytest
+
+from ..providers import (
+    call_llm_anthropic,
+    call_llm_gpt4all,
+    call_llm_ollama,
+    call_llm_openai,
+)
 
 
 class MockConfig:
@@ -22,7 +28,7 @@ async def test_call_llm_openai():
 
     mock_content = AsyncMock()
     mock_content.text = "Mocked response text"
-    
+
     mock_output = AsyncMock()
     mock_output.content = [mock_content]
 
@@ -143,6 +149,7 @@ async def test_call_llm_gpt4all_api_failure():
     assert response == "Error: 400, Bad Request"
     mock_post.assert_called_once()
 
+
 @pytest.mark.asyncio
 async def test_call_llm_anthropic():
     """Test Anthropic LLM call with mocked response."""
@@ -157,7 +164,9 @@ async def test_call_llm_anthropic():
     mock_response = AsyncMock()
     mock_response.content = [{"type": "text", "text": "Mocked Claude response"}]
 
-    with patch("anthropic.resources.messages.Messages.create", return_value=mock_response) as mock_create:
+    with patch(
+        "anthropic.resources.messages.Messages.create", return_value=mock_response
+    ) as mock_create:
         response = await call_llm_anthropic(config, prompt)
 
     assert response == "Mocked Claude response"

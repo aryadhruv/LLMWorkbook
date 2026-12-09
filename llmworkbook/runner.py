@@ -2,10 +2,16 @@
 Runner module to handle the actual LLM call.
 """
 
-from .config import LLMConfig
-from .utils import sync_to_async
-from .providers import call_llm_ollama, call_llm_openai, call_llm_gpt4all, call_llm_anthropic
 from rich import print
+
+from .config import LLMConfig
+from .providers import (
+    call_llm_anthropic,
+    call_llm_gpt4all,
+    call_llm_ollama,
+    call_llm_openai,
+)
+from .utils import sync_to_async
 
 
 class LLMRunner:
@@ -32,7 +38,7 @@ class LLMRunner:
             str: The LLM response text.
         """
         provider = self.config.provider.lower()
-        print("[bold magenta]Using provider  - %s" % provider)
+        print(f"[bold magenta]Using provider  - {provider}")
 
         if provider == "openai":
             return await call_llm_openai(self.config, prompt)
@@ -44,8 +50,7 @@ class LLMRunner:
             # Call the function conditionally
             if url:
                 return await call_llm_ollama(self.config, prompt, url=url)
-            else:
-                return await call_llm_ollama(self.config, prompt)
+            return await call_llm_ollama(self.config, prompt)
 
         if provider == "gpt4all":
             # Check if 'url' is defined in self.config.options
@@ -54,10 +59,8 @@ class LLMRunner:
             # Call the function conditionally
             if url:
                 return await call_llm_gpt4all(self.config, prompt, url=url)
-            else:
-                return await call_llm_gpt4all(self.config, prompt)
-            
-        
+            return await call_llm_gpt4all(self.config, prompt)
+
         if provider == "anthropic":
             return await call_llm_anthropic(self.config, prompt)
 

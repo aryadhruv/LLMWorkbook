@@ -231,13 +231,12 @@ class WrapDataFrame(BaseLLMWrapper):
             return "<data></data>"
         if not self.use_column_header:
             return super()._wrap_data_row(row)
-        else:
-            wrapped_cells = []
-            for idx, (col, value) in enumerate(row.items()):
-                tag = col if idx >= self.column_header_index else "cell"
-                wrapped_cells.append(f"  <{tag}>{value}</{tag}>")
-            cells_str = "\n".join(wrapped_cells)
-            return f"<data>\n{cells_str}\n</data>"
+        wrapped_cells = []
+        for idx, (col, value) in enumerate(row.items()):
+            tag = col if idx >= self.column_header_index else "cell"
+            wrapped_cells.append(f"  <{tag}>{value}</{tag}>")
+        cells_str = "\n".join(wrapped_cells)
+        return f"<data>\n{cells_str}\n</data>"
 
 
 class WrapDataArray(BaseLLMWrapper):

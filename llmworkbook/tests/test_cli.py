@@ -1,7 +1,9 @@
 # pylint: skip-file
-import subprocess
-import pytest
 import os
+import subprocess
+
+import pytest
+
 from ..cli.cli import show_version
 
 

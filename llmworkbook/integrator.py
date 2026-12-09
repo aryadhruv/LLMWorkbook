@@ -2,13 +2,15 @@
 Integrator module to combine LLM responses and DataFrames with batch processing.
 """
 
-import warnings
 import asyncio
+import warnings
+from typing import List, Optional, Union
+
 import pandas as pd
-from typing import Optional, List, Union
-from .runner import LLMRunner
 from rich.console import Console
-from rich.progress import track, Progress, BarColumn, TimeRemainingColumn
+from rich.progress import BarColumn, Progress, TimeRemainingColumn, track
+
+from .runner import LLMRunner
 
 console = Console()
 

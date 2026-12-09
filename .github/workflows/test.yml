@@ -10,33 +10,42 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
-    env:
-      CODE_ROOT: llmworkbook
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
       - name: Install Poetry
         uses: snok/install-poetry@v1
         with:
-          version: latest
+          version: 2.1.4
       - name: Install Project Dependencies
         run: poetry install --with dev,test
       - name: Run tests
         run: poetry run coverage run --source=llmworkbook --omit="llmworkbook/tests/*" -m pytest
       - name: Generate test coverage report
-        run: poetry run coverage xml coverage.xml
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && matrix.python-version == '3.11'
+        run: poetry run coverage xml -o coverage.xml
       - name: Process coverage report
+        # Fork PRs get a read-only token, so only comment on same-repo PRs.
+        if: >-
+          github.event_name == 'pull_request' && matrix.python-version == '3.11' &&
+          github.event.pull_request.head.repo.full_name == github.repository
         uses: orgoro/coverage@v3.1
         with:
           coverageFile: coverage.xml
           token: ${{ secrets.GITHUB_TOKEN }}
-        if: github.event_name == 'pull_request'
-

@@ -4,15 +4,14 @@ Provider (LLM) module that contains routing to various LLM providers that LLMWOR
 
 import os
 from typing import Optional
+
 import aiohttp
-
-from .config import LLMConfig
-
-from openai import OpenAI
 import anthropic
 from anthropic.types import Message
-
+from openai import OpenAI
 from rich import print
+
+from .config import LLMConfig
 
 
 async def call_llm_openai(config: LLMConfig, prompt: str) -> str:
@@ -43,7 +42,11 @@ async def call_llm_openai(config: LLMConfig, prompt: str) -> str:
     options = {
         "model": config.options.get("model", "gpt-4o-mini"),
         "input": prompt,
-        "instructions" : config.system_prompt if config.system_prompt else "Respond with emoji only :"
+        "instructions": (
+            config.system_prompt
+            if config.system_prompt
+            else "Respond with emoji only :"
+        ),
     }
     options.update({k: v for k, v in config.options.items() if k not in options})
 
@@ -103,9 +106,8 @@ async def call_llm_ollama(config, prompt: str, url: Optional[str] = None) -> str
                 if response.status == 200:
                     completion = await response.json()
                     return completion["response"]
-                else:
-                    return f"Error: {response.status}, {await response.text()}"
-        except Exception as e:
+                return f"Error: {response.status}, {await response.text()}"
+        except Exception as e:  # pylint: disable=broad-exception-caught
             return f"Exception: {str(e)}"
 
 
@@ -153,10 +155,10 @@ async def call_llm_gpt4all(config, prompt: str, url: Optional[str] = None) -> st
                         .get("message", {})
                         .get("content", "")
                     )
-                else:
-                    return f"Error: {response.status}, {await response.text()}"
-        except Exception as e:
+                return f"Error: {response.status}, {await response.text()}"
+        except Exception as e:  # pylint: disable=broad-exception-caught
             return f"Exception: {str(e)}"
+
 
 async def call_llm_anthropic(config: LLMConfig, prompt: str) -> str:
     """
@@ -187,10 +189,14 @@ async def call_llm_anthropic(config: LLMConfig, prompt: str) -> str:
         model=model,
         max_tokens=max_tokens,
         system=config.system_prompt,
-        messages=[{"role": m["role"], "content": m["content"]} for m in messages if m["role"] != "system"]
+        messages=[
+            {"role": m["role"], "content": m["content"]}
+            for m in messages
+            if m["role"] != "system"
+        ],
     )
 
     try:
         return response.content[0]["text"] if response.content else ""
-    except Exception as e:
+    except Exception as e:  # pylint: disable=broad-exception-caught
         return f"Error parsing Claude response: {e}"

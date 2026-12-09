@@ -1,3 +1,7 @@
+"""
+Async helpers for running coroutines from synchronous code.
+"""
+
 import asyncio
 from functools import wraps
 from typing import Callable, Coroutine
