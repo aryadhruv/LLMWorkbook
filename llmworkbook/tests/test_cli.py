@@ -106,7 +106,8 @@ def test_cli_version():
     """Test CLI version command."""
     result = subprocess.run(["llmworkbook", "version"], capture_output=True, text=True)
     assert result.returncode == 0
-    assert "LLMWORKBOOK version: %s", show_version() in result.stdout
+    assert f"LLMWORKBOOK version: {show_version()}" in result.stdout
+    assert show_version() != "unknown"
 
 
 def test_cli_help():
