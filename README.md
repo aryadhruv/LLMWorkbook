@@ -27,8 +27,10 @@ For comprehensive guides, examples, and API reference, visit our dedicated docum
 
 ---
 
-## LLMWorkbook v1.4.3 🦦:
-✔ New OpenAI Responses Endpoint
+## LLMWorkbook v1.4.6 🦦:
+✔ Security update: all known dependency vulnerabilities fixed  
+✔ `llmworkbook version` now shows the installed version  
+✔ Removed unneeded `asyncio` / `toml` dependencies
 
 ---
 
