@@ -10,6 +10,7 @@ import pandas as pd
 from rich.console import Console
 from rich.progress import BarColumn, Progress, TimeRemainingColumn, track
 
+from .config import resolve_max_tokens
 from .runner import LLMRunner
 
 console = Console()
@@ -28,7 +29,7 @@ class LLMDataFrameIntegrator:
         """
         self.runner = runner
         self.df = df
-        self.max_tokens = runner.config.options.get("max_tokens", None)
+        self.max_tokens = resolve_max_tokens(runner.config.options)
 
         if self.max_tokens is None:
             warnings.warn(
@@ -143,7 +144,7 @@ class LLMDataFrameIntegrator:
             prompt_value = self.df.at[idx, prompt_column]
             if prompt_value:
                 response = self.runner.run_sync(str(prompt_value))
-                self.df.at[idx, response_column] = response
+                self.df.loc[idx, response_column] = response
         return self.df
 
     def _process_batches(
@@ -194,7 +195,7 @@ class LLMDataFrameIntegrator:
 
             # Assign responses to rows
             for idx, response in zip(batch, response_list):
-                self.df.at[idx, response_column] = response
+                self.df.loc[idx, response_column] = response
 
         return self.df
 
@@ -242,7 +243,7 @@ class LLMDataFrameIntegrator:
             prompt_value = self.df.at[idx, prompt_column]
             if prompt_value:
                 response = await self.runner.run(str(prompt_value))
-                self.df.at[idx, response_column] = response
+                self.df.loc[idx, response_column] = response
             progress.update(
                 task_id,
                 advance=1,

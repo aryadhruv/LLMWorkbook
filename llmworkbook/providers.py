@@ -11,7 +11,7 @@ from anthropic.types import Message
 from openai import OpenAI
 from rich import print
 
-from .config import LLMConfig
+from .config import MAX_TOKEN_KEYS, LLMConfig, resolve_max_tokens
 
 
 async def call_llm_openai(config: LLMConfig, prompt: str) -> str:
@@ -42,13 +42,20 @@ async def call_llm_openai(config: LLMConfig, prompt: str) -> str:
     options = {
         "model": config.options.get("model", "gpt-4o-mini"),
         "input": prompt,
-        "instructions": (
-            config.system_prompt
-            if config.system_prompt
-            else "Respond with emoji only :"
-        ),
     }
-    options.update({k: v for k, v in config.options.items() if k not in options})
+    if config.system_prompt:
+        options["instructions"] = config.system_prompt
+    options.update(
+        {
+            k: v
+            for k, v in config.options.items()
+            if k not in options and k not in MAX_TOKEN_KEYS
+        }
+    )
+    # The Responses API rejects max_tokens / max_completion_tokens (TypeError).
+    max_tokens = resolve_max_tokens(config.options)
+    if max_tokens is not None:
+        options["max_output_tokens"] = max_tokens
 
     response = client.responses.create(**options)
 
@@ -177,7 +184,7 @@ async def call_llm_anthropic(config: LLMConfig, prompt: str) -> str:
     )
 
     model = config.options.get("model", "claude-3-sonnet-20240229")
-    max_tokens = config.options.get("max_tokens", 1024)
+    max_tokens = resolve_max_tokens(config.options) or 1024
 
     messages = []
     if config.system_prompt:
@@ -185,10 +192,11 @@ async def call_llm_anthropic(config: LLMConfig, prompt: str) -> str:
     messages.append({"role": "user", "content": prompt})
 
     # Claude expects only user/assistant roles and the system prompt as a separate param
+    extra = {"system": config.system_prompt} if config.system_prompt else {}
     response: Message = client.messages.create(
         model=model,
         max_tokens=max_tokens,
-        system=config.system_prompt,
+        **extra,
         messages=[
             {"role": m["role"], "content": m["content"]}
             for m in messages
@@ -196,7 +204,9 @@ async def call_llm_anthropic(config: LLMConfig, prompt: str) -> str:
         ],
     )
 
-    try:
-        return response.content[0]["text"] if response.content else ""
-    except Exception as e:  # pylint: disable=broad-exception-caught
-        return f"Error parsing Claude response: {e}"
+    # Content blocks are SDK objects (TextBlock, ...), not dicts.
+    return "".join(
+        block.text
+        for block in response.content
+        if getattr(block, "type", None) == "text"
+    )

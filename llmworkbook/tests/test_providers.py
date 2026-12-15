@@ -1,7 +1,8 @@
 # pylint: skip-file
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from anthropic.types import Message, TextBlock
 
 from ..providers import (
     call_llm_anthropic,
@@ -150,24 +151,113 @@ async def test_call_llm_gpt4all_api_failure():
     mock_post.assert_called_once()
 
 
+def _claude_message(*texts):
+    """A real SDK Message (content blocks are objects, not dicts)."""
+    return Message(
+        id="msg_1",
+        type="message",
+        role="assistant",
+        model="claude-test",
+        content=[TextBlock(type="text", text=t) for t in texts],
+        stop_reason="end_turn",
+        stop_sequence=None,
+        usage={"input_tokens": 1, "output_tokens": 1},
+    )
+
+
 @pytest.mark.asyncio
 async def test_call_llm_anthropic():
-    """Test Anthropic LLM call with mocked response."""
+    """Test Anthropic LLM call with a real SDK response object."""
     config = MockConfig(
         api_key="test-anthropic-key",
         system_prompt="Be helpful.",
         options={"model": "claude-3-haiku-20240307", "max_tokens": 256},
     )
-    prompt = "Explain photosynthesis."
-
-    # Mock the Claude API response format
-    mock_response = AsyncMock()
-    mock_response.content = [{"type": "text", "text": "Mocked Claude response"}]
 
     with patch(
-        "anthropic.resources.messages.Messages.create", return_value=mock_response
+        "anthropic.resources.messages.Messages.create",
+        return_value=_claude_message("Mocked Claude response"),
     ) as mock_create:
-        response = await call_llm_anthropic(config, prompt)
+        response = await call_llm_anthropic(config, "Explain photosynthesis.")
 
     assert response == "Mocked Claude response"
-    mock_create.assert_called_once()
+    kwargs = mock_create.call_args.kwargs
+    assert kwargs["system"] == "Be helpful."
+    assert kwargs["max_tokens"] == 256
+    assert kwargs["messages"] == [
+        {"role": "user", "content": "Explain photosynthesis."}
+    ]
+
+
+@pytest.mark.asyncio
+async def test_call_llm_anthropic_joins_text_blocks():
+    config = MockConfig(options={"model": "claude-test"})
+    with patch(
+        "anthropic.resources.messages.Messages.create",
+        return_value=_claude_message("Hello, ", "world"),
+    ):
+        assert await call_llm_anthropic(config, "hi") == "Hello, world"
+
+
+@pytest.mark.asyncio
+async def test_call_llm_anthropic_omits_empty_system_and_maps_alias():
+    """No system prompt -> no `system` param (null is rejected by the API)."""
+    config = MockConfig(options={"model": "claude-test", "max_completion_tokens": 77})
+    with patch(
+        "anthropic.resources.messages.Messages.create",
+        return_value=_claude_message("ok"),
+    ) as mock_create:
+        await call_llm_anthropic(config, "hi")
+
+    kwargs = mock_create.call_args.kwargs
+    assert "system" not in kwargs
+    assert kwargs["max_tokens"] == 77
+
+
+def _openai_response(text="ok"):
+    content = Mock(text=text)
+    return Mock(output=[Mock(content=[content])])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "key", ["max_tokens", "max_completion_tokens", "max_output_tokens"]
+)
+async def test_call_llm_openai_maps_token_limit(key):
+    """Responses API only accepts max_output_tokens; other names raised TypeError."""
+    config = MockConfig(options={"model": "gpt-4o-mini", key: 128})
+    with patch(
+        "openai.resources.responses.Responses.create",
+        return_value=_openai_response(),
+    ) as mock_create:
+        assert await call_llm_openai(config, "hi") == "ok"
+
+    kwargs = mock_create.call_args.kwargs
+    assert kwargs["max_output_tokens"] == 128
+    assert "max_tokens" not in kwargs
+    assert "max_completion_tokens" not in kwargs
+
+
+@pytest.mark.asyncio
+async def test_call_llm_openai_no_hidden_instructions():
+    """Without a system prompt, no instructions are injected."""
+    config = MockConfig(system_prompt=None)
+    with patch(
+        "openai.resources.responses.Responses.create",
+        return_value=_openai_response(),
+    ) as mock_create:
+        await call_llm_openai(config, "hi")
+
+    assert "instructions" not in mock_create.call_args.kwargs
+
+
+@pytest.mark.asyncio
+async def test_call_llm_openai_passes_system_prompt():
+    config = MockConfig(system_prompt="Be terse.")
+    with patch(
+        "openai.resources.responses.Responses.create",
+        return_value=_openai_response(),
+    ) as mock_create:
+        await call_llm_openai(config, "hi")
+
+    assert mock_create.call_args.kwargs["instructions"] == "Be terse."

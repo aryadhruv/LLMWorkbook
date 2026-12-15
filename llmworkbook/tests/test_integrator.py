@@ -159,3 +159,31 @@ def test_response_overflow_handling(sample_df):
 
 if __name__ == "__main__":
     pytest.main([__file__])
+
+
+def test_max_tokens_alias_used_for_validation(sample_df):
+    runner = MockLLMRunner()
+    runner.config.options = {"max_completion_tokens": 42}
+    integrator = LLMDataFrameIntegrator(runner=runner, df=sample_df)
+    assert integrator.max_tokens == 42
+
+
+@pytest.mark.filterwarnings("error::DeprecationWarning", "error::FutureWarning")
+@pytest.mark.parametrize("async_mode", [False, True])
+def test_batch_write_to_missing_column_is_warning_free(sample_df, async_mode):
+    """Writing into a column that doesn't exist yet must not use `.at`.
+
+    pandas 3 deprecates it (KeyError in pandas 4). add_llm_responses creates the
+    column first, but _process_batches shouldn't depend on that.
+    """
+    runner = MockLLMRunner(sync_response="r1\nr2", async_response="r1\nr2")
+    integrator = LLMDataFrameIntegrator(runner=runner, df=sample_df)
+    result = integrator._process_batches(
+        row_indices=[0, 1],
+        prompt_column="prompt_column",
+        response_column="resp",
+        async_mode=async_mode,
+        batch_size=2,
+        split_response=True,
+    )
+    assert result.loc[[0, 1], "resp"].tolist() == ["r1", "r2"]
