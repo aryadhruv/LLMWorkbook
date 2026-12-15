@@ -1,5 +1,8 @@
 # pylint: skip-file
+import pytest
+
 from llmworkbook import LLMConfig
+from llmworkbook.config import resolve_max_tokens
 
 
 def test_llm_config_initialization():
@@ -43,3 +46,17 @@ def test_llm_config_to_dict():
         "temperature": 0.7,
         "max_tokens": 1000,
     }
+
+
+@pytest.mark.parametrize(
+    "options, expected",
+    [
+        ({}, None),
+        ({"max_tokens": 10}, 10),
+        ({"max_completion_tokens": 20}, 20),
+        ({"max_output_tokens": 30}, 30),
+        ({"max_tokens": None, "max_output_tokens": 30}, 30),
+    ],
+)
+def test_resolve_max_tokens(options, expected):
+    assert resolve_max_tokens(options) == expected
