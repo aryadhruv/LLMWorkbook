@@ -27,8 +27,10 @@ For comprehensive guides, examples, and API reference, visit our dedicated docum
 
 ---
 
-## LLMWorkbook v1.4.3 🦦:
-✔ New OpenAI Responses Endpoint
+## LLMWorkbook v1.4.7 🦦:
+✔ Fixed: OpenAI calls with `max_tokens` no longer crash (`max_completion_tokens` / `max_output_tokens` also accepted)  
+✔ Fixed: Anthropic (Claude) calls now return the model's reply instead of an error  
+✔ Security update: all known dependency vulnerabilities fixed (1.4.6)
 
 ---
 
